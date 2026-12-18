@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgroFuzzy — Sistema Inteligente de Monitoramento Agrometeorológico</title>
+<style>
+ body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#eef2f5;color:#17301f}
+ header{background:#14532d;color:#fff;text-align:center;padding:20px}
+ header h1{margin:0;font-size:34px;letter-spacing:1px} header p{margin:6px 0 0;opacity:.94}
+ .barra{display:flex;gap:10px;flex-wrap:wrap;align-items:end;padding:14px 20px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+ label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:5px}
+ input,select,button{padding:9px 12px;border-radius:9px;border:1px solid #aab;font-size:14.5px}
+ button{background:#166534;color:#fff;border:0;font-weight:700;cursor:pointer}
+ button.sec{background:#0b2a5b}
+ main{padding:16px 20px;max-width:1280px;margin:auto}
+ .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+ .card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 3px 12px rgba(0,0,0,.07);border-top:5px solid #166534}
+ .card h3{margin:0;font-size:13px;color:#555;text-transform:uppercase}
+ .card .valor{font-size:30px;font-weight:800;margin:7px 0 2px}
+ .card small{color:#666}
+ .rec{background:#ffd60a;border-radius:14px;text-align:center;padding:16px;margin:14px 0;font-size:21px;font-weight:800}
+ .painel{background:#fff;border-radius:16px;box-shadow:0 3px 12px rgba(0,0,0,.07);padding:14px;margin:14px 0}
+ canvas{width:100%;height:auto;display:block}
+ table{width:100%;border-collapse:collapse;font-size:14px}
+ th{background:#14532d;color:#fff;padding:9px;text-align:left}
+ td{padding:8px 9px;border-bottom:1px solid #e5e7eb}
+ .legenda{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;padding:8px 2px}
+ .cor{display:inline-block;width:15px;height:15px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+ .aviso{font-size:12.5px;color:#445;line-height:1.55}
+</style>
+</head>
+<body>
+<header>
+ <h1>🌱 AGROFUZZY</h1>
+ <p>Sistema Inteligente de Monitoramento Agrometeorológico — dados reais, interface interativa, qualquer máquina</p>
+</header>
+<div class="barra">
+ <label>Município <input id="cidade" value="Três Pontas MG" size="20"></label>
+ <label>Cultura
+  <select id="cultura"><option>Soja</option><option>Milho</option><option selected>Feijão</option><option>Arroz</option>
+  <option>Café</option><option>Cana-de-açúcar</option><option>Algodão</option><option>Trigo</option>
+  <option>Sorgo</option><option>Girassol</option><option>Amendoim</option><option>Mandioca</option></select>
+ </label>
+ <label>Comparar com
+  <select id="cultura2"><option selected>Soja</option><option>Milho</option><option>Feijão</option><option>Arroz</option>
+  <option>Café</option><option>Cana-de-açúcar</option><option>Algodão</option><option>Trigo</option>
+  <option>Sorgo</option><option>Girassol</option><option>Amendoim</option><option>Mandioca</option></select>
+ </label>
+ <label>Estádio
+  <select id="estadio"><option>Plantio</option><option selected>Vegetativo</option><option>Floração</option><option>Enchimento</option><option>Maturação</option></select>
+ </label>
+ <label>Estação INMET (opcional) <input id="estacao" placeholder="Ex.: A001" size="10"></label>
+ <label>Seu token INMET (opcional) <input id="token" type="password" placeholder="não fica salvo" size="14"></label>
+ <button id="atualizar">Atualizar AgroFuzzy</button>
+ <button class="sec" onclick="window.open('https://radar.inmet.gov.br/','_blank')">Radar INMET</button>
+ <button class="sec" id="compartilhar">Enviar no WhatsApp</button>
+ <button class="sec" onclick="window.print()">Imprimir / PDF</button>
+ <button class="sec" id="baixarCsv">Baixar CSV</button>
+ <span id="status"></span>
+</div>
+<main>
+ <div class="cards" id="cards"></div>
+ <div class="rec" id="recomendacao">RECOMENDAÇÃO: —</div>
+ <section class="painel" id="resumoProdutor" style="font-size:18px;line-height:1.65">
+  <h2 style="margin-top:0">👨‍🌾 O que o produtor precisa saber</h2>
+  <div id="textoProdutor">Escolha o município e a cultura e clique em <b>Atualizar AgroFuzzy</b>.</div>
+ </section>
+ <section class="painel">
+  <h2>⚖️ Comparação de culturas no mesmo município</h2>
+  <div id="comparacao">Atualize para comparar.</div>
+ </section>
+ <section class="painel" id="alertasPainel">
+  <h2>🚨 Alertas dos próximos dias</h2>
+  <div id="alertas" style="font-size:17px;line-height:1.7">Atualize para ver os alertas.</div>
+ </section>
+ <section class="painel">
+  <h2>📅 Calendário de plantio — próximos 16 dias</h2>
+  <div id="calendario" style="display:flex;gap:7px;flex-wrap:wrap"></div>
+  <p class="aviso">Verde: bom para plantar · Amarelo: atenção · Vermelho: evitar, pela relação chuva × demanda de cada dia.</p>
+ </section>
+ <section class="painel">
+  <h2>Mapa do Brasil — onde plantar</h2>
+  <canvas id="mapa" width="1180" height="900"></canvas>
+  <div class="legenda">
+   <span><i class="cor" style="background:#006837"></i><b>Plantar hoje</b></span>
+   <span><i class="cor" style="background:#66bd63"></i><b>Plantar em até 7 dias</b></span>
+   <span><i class="cor" style="background:#fdae61"></i><b>Plantar em até 15 dias</b></span>
+   <span><i class="cor" style="background:#d7191c"></i><b>Aguardar — seco</b></span>
+  </div>
+  <p class="aviso">Informação agrometeorológica de apoio, inspirada nas janelas de plantio. <b>Não é o ZARC oficial.</b></p>
+ </section>
+ <section class="painel">
+  <h2>Previsão dos próximos 16 dias no município</h2>
+  <canvas id="grafico" width="1180" height="300"></canvas>
+  <div id="tabela"></div>
+ </section>
+ <p class="aviso" id="fonte"></p>
+</main>
+<script>
+const CULTURAS={Soja:[100,1.05,.85,25],Milho:[110,1.10,1.25,25],'Feijão':[80,1,1.15,20],Arroz:[90,1.1,1,35],
+'Café':[120,.95,.9,20],'Cana-de-açúcar':[130,1.1,.8,25],'Algodão':[110,1.05,.85,20],Trigo:[90,1,1,15],
+Sorgo:[100,1,.9,18],Girassol:[100,1,.95,18],Amendoim:[80,1,.9,20],Mandioca:[110,.9,.8,20]};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(v,c=2)=>Number(v).toFixed(c).replace('.',',');
+function balanco(chuvas,et0s,cad,kc,inicial){
+ let arm=inicial??cad*.6; const serie=[];
+ chuvas.forEach((chuva,i)=>{const ks=clamp(arm/(.5*cad),.15,1);
+   arm=clamp(arm+(chuva||0)-(et0s[i]||0)*kc*ks,0,cad); serie.push(arm);});
+ return serie;
+}
+function classePlantio(chuva7,chuva15,et0,cultura){
+ const precisa=CULTURAS[cultura][3], saldo7=chuva7-7*et0*.8, saldo15=chuva15-15*et0*.8;
+ if(chuva7>=precisa&&saldo7>=-12)return['PLANTAR HOJE','#006837'];
+ if(chuva15>=precisa*1.4&&saldo15>=-25)return['PLANTAR EM ATÉ 7 DIAS','#66bd63'];
+ if(chuva15>=precisa*.7)return['PLANTAR EM ATÉ 15 DIAS','#fdae61'];
+ return['AGUARDAR — SECO','#d7191c'];
+}
+const CIDADES_CONHECIDAS={
+ 'tres pontas':{name:'Três Pontas',latitude:-21.37,longitude:-45.51},
+ 'brasilia':{name:'Brasília',latitude:-15.79,longitude:-47.88},
+ 'belo horizonte':{name:'Belo Horizonte',latitude:-19.92,longitude:-43.94},
+ 'sao paulo':{name:'São Paulo',latitude:-23.55,longitude:-46.63},
+ 'goiania':{name:'Goiânia',latitude:-16.69,longitude:-49.25},
+ 'cuiaba':{name:'Cuiabá',latitude:-15.60,longitude:-56.10},
+ 'campo grande':{name:'Campo Grande',latitude:-20.47,longitude:-54.62},
+ 'londrina':{name:'Londrina',latitude:-23.30,longitude:-51.16},
+ 'ribeirao preto':{name:'Ribeirão Preto',latitude:-21.18,longitude:-47.81},
+ 'uberlandia':{name:'Uberlândia',latitude:-18.91,longitude:-48.28},
+ 'lavras':{name:'Lavras',latitude:-21.25,longitude:-45.00},
+ 'dourados':{name:'Dourados',latitude:-22.22,longitude:-54.81},
+ 'sinop':{name:'Sinop',latitude:-11.86,longitude:-55.51},
+ 'barreiras':{name:'Barreiras',latitude:-12.15,longitude:-44.99},
+ 'petrolina':{name:'Petrolina',latitude:-9.39,longitude:-40.50}};
+const semAcento=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+async function buscarCidade(nome){
+ const limpo=nome.replace(/\s*[-,]?\s*(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\s*$/i,'').trim();
+ const conhecida=CIDADES_CONHECIDAS[semAcento(limpo)];
+ if(conhecida)return conhecida;
+ for(const tentativa of [limpo,semAcento(limpo),nome]){
+  try{
+   const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(tentativa)+'&count=5&language=pt&format=json');
+   const d=await r.json();
+   const br=(d.results||[]).find(x=>x.country_code==='BR')||(d.results||[])[0];
+   if(br)return br;
+  }catch(e){}
+ }
+ throw new Error('Município não encontrado. Digite só o nome da cidade, por exemplo: Três Pontas.');
+}
+async function buscarPonto(lat,lon){
+ const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`+
+  '&daily=precipitation_sum,et0_fao_evapotranspiration,temperature_2m_mean,temperature_2m_min,temperature_2m_max,wind_speed_10m_max&past_days=14&forecast_days=16&timezone=America%2FSao_Paulo');
+ if(r.status===429)throw new Error('Limite de consultas do Open-Meteo (429). Aguarde alguns minutos e atualize de novo.');
+ if(!r.ok)throw new Error('Open-Meteo respondeu '+r.status);
+ return r.json();
+}
+async function conferirINMET(){
+ const est=document.getElementById('estacao').value.trim(), tok=document.getElementById('token').value.trim();
+ if(!est||!tok)return '';
+ const fim=new Date(), ini=new Date(Date.now()-7*864e5), f=d=>d.toISOString().slice(0,10);
+ try{
+  const r=await fetch(`https://apitempo.inmet.gov.br/token/estacao/${f(ini)}/${f(fim)}/${est}/${tok}`);
+  if(!r.ok)throw new Error(r.status);
+  const dados=await r.json(); let chuva=0;
+  (Array.isArray(dados)?dados:[]).forEach(x=>{const v=parseFloat(String(x.CHUVA||'0').replace(',','.')); if(!isNaN(v))chuva+=v;});
+  return ` Conferência INMET ${est}: ${fmt(chuva,1)} mm nos últimos 7 dias.`;
+ }catch(e){return ' INMET: não foi possível conferir a estação agora.';}
+}
+function cartao(titulo,valor,sub,cor='#166534'){
+ return `<div class="card" style="border-top-color:${cor}"><h3>${titulo}</h3><div class="valor">${valor}</div><small>${sub}</small></div>`;
+}
+function desenharGrafico(datas,chuva,et0){
+ const c=document.getElementById('grafico'),x=c.getContext('2d');
+ x.clearRect(0,0,c.width,c.height);
+ const maxC=Math.max(...chuva,10),maxE=Math.max(...et0,1),w=(c.width-70)/chuva.length,pontos=[];
+ chuva.forEach((v,i)=>{const x0=45+i*w,y=c.height-42-(v/maxC)*(c.height-90);
+  x.fillStyle='#2e86de';x.fillRect(x0,y,w*.68,c.height-42-y);
+  if(v>=1){x.fillStyle='#17301f';x.font='13px system-ui';x.fillText(v.toFixed(0),x0+w*.18,y-6);}
+  x.fillStyle='#445';x.fillText(datas[i].slice(8,10)+'/'+datas[i].slice(5,7),x0,c.height-18);
+  pontos.push([x0+w*.34,c.height-42-(et0[i]/maxE)*(c.height-90)]);});
+ x.strokeStyle='#e67e22';x.lineWidth=3;x.beginPath();
+ pontos.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();
+ x.font='bold 15px system-ui';x.fillStyle='#2e86de';x.fillText('Chuva mm',48,24);
+ x.fillStyle='#e67e22';x.fillText('ET0 mm/dia',145,24);
+}
+let estados=null,amostrasMapa=[];
+async function desenharMapa(cultura){
+ const c=document.getElementById('mapa'),x=c.getContext('2d');
+ const LON0=-74,LON1=-34,LAT0=-34,LAT1=6;
+ const X=lon=>(lon-LON0)/(LON1-LON0)*c.width, Y=lat=>(LAT1-lat)/(LAT1-LAT0)*c.height;
+ if(!estados){
+  const r=await fetch('https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson');
+  estados=await r.json();
+ }
+ if(!amostrasMapa.length){
+  const pontos=[];for(let lat=-32;lat<=4;lat+=3)for(let lon=-72;lon<=-36;lon+=3)pontos.push([lat,lon]);
+  for(let i=0;i<pontos.length;i+=25){
+   const parte=pontos.slice(i,i+25);
+   const url='https://api.open-meteo.com/v1/forecast?latitude='+parte.map(p=>p[0]).join(',')+
+    '&longitude='+parte.map(p=>p[1]).join(',')+
+    '&daily=precipitation_sum,et0_fao_evapotranspiration&forecast_days=16&timezone=America%2FSao_Paulo';
+   let r=await fetch(url);
+   if(r.status===429){await new Promise(res=>setTimeout(res,25000));r=await fetch(url);}
+   if(!r.ok)throw new Error('Mapa: Open-Meteo respondeu '+r.status);
+   let dados=await r.json();if(!Array.isArray(dados))dados=[dados];
+   dados.forEach((d,j)=>{const chuva=d.daily.precipitation_sum.map(v=>v||0),
+     et=d.daily.et0_fao_evapotranspiration.map(v=>v||0);
+    amostrasMapa.push({lat:parte[j][0],lon:parte[j][1],
+     chuva7:chuva.slice(0,7).reduce((a,b)=>a+b,0),chuva15:chuva.slice(0,15).reduce((a,b)=>a+b,0),
+     et0:et.slice(0,7).reduce((a,b)=>a+b,0)/7});});
+   await new Promise(res=>setTimeout(res,900));
+  }
+ }
+ const aneis=g=>g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+ const caminho=new Path2D();
+ estados.features.forEach(f=>aneis(f.geometry).forEach(p=>p.forEach(anel=>{
+  anel.forEach(([lon,lat],i)=>i?caminho.lineTo(X(lon),Y(lat)):caminho.moveTo(X(lon),Y(lat)));caminho.closePath();})));
+ x.clearRect(0,0,c.width,c.height);x.fillStyle='#dbeafe';x.fillRect(0,0,c.width,c.height);
+ x.save();x.clip(caminho);
+ const interp=(lat,lon,campo)=>{let s=0,p=0;for(const a of amostrasMapa){
+   const w=1/((a.lat-lat)**2+(a.lon-lon)**2+.35);s+=a[campo]*w;p+=w;}return s/p;};
+ const passo=.45,larg=passo/(LON1-LON0)*c.width+1,alt=passo/(LAT1-LAT0)*c.height+1;
+ for(let lat=LAT0;lat<LAT1;lat+=passo)for(let lon=LON0;lon<LON1;lon+=passo){
+  const clat=lat+passo/2,clon=lon+passo/2;
+  if(!x.isPointInPath(caminho,X(clon),Y(clat)))continue;
+  const [,cor]=classePlantio(interp(clat,clon,'chuva7'),interp(clat,clon,'chuva15'),interp(clat,clon,'et0'),cultura);
+  x.fillStyle=cor;x.globalAlpha=.88;x.fillRect(X(lon),Y(lat+passo),larg,alt);
+ }
+ x.restore();x.globalAlpha=1;
+ x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=1;
+ estados.features.forEach(f=>aneis(f.geometry).forEach(p=>p.forEach(anel=>{
+  x.beginPath();anel.forEach(([lon,lat],i)=>i?x.lineTo(X(lon),Y(lat)):x.moveTo(X(lon),Y(lat)));
+  x.closePath();x.stroke();})));
+ x.strokeStyle='#14532d';x.lineWidth=2.4;x.stroke(caminho);
+ x.fillStyle='#17301f';x.font='bold 22px system-ui';x.fillText('Onde plantar — '+cultura,26,40);
+ x.font='14px system-ui';x.fillText('Atualizado em '+new Date().toLocaleString('pt-BR')+' · Fonte: Open-Meteo',26,64);
+}
+async function atualizar(){
+ const status=document.getElementById('status');
+ status.textContent='Buscando dados reais…';
+ try{
+  const cultura=document.getElementById('cultura').value;
+  const [cad,kc,ky]=CULTURAS[cultura];
+  const local=await buscarCidade(document.getElementById('cidade').value);
+  const d=await buscarPonto(local.latitude,local.longitude);
+  const chuva=d.daily.precipitation_sum.map(v=>v||0), et0=d.daily.et0_fao_evapotranspiration.map(v=>v||0),
+        datas=d.daily.time, temp=d.daily.temperature_2m_mean;
+  const cp=chuva.slice(0,14),ep=et0.slice(0,14),cf=chuva.slice(14),ef=et0.slice(14),df=datas.slice(14);
+  const armHoje=balanco(cp,ep,cad,kc).at(-1), armFut=balanco(cf,ef,cad,kc,armHoje);
+  const ifw=arm=>clamp(1-arm/cad,0,1);
+  const IFW=ifw(armHoje),IFW7=ifw(armFut[6]),IFW15=ifw(armFut[14]);
+  const PYL=clamp(ky*(.6*IFW7+.4*IFW15),0,1)*100;
+  const ETM=ef.reduce((a,b)=>a+b,0)*kc;
+  const chuva7=cf.slice(0,7).reduce((a,b)=>a+b,0),chuva15=cf.slice(0,15).reduce((a,b)=>a+b,0);
+  const [classe]=classePlantio(chuva7,chuva15,ef.slice(0,7).reduce((a,b)=>a+b,0)/7,cultura);
+  const irrigacao=IFW>=.65?'IRRIGAR IMEDIATAMENTE':IFW>=.5?'IRRIGAR NOS PRÓXIMOS DIAS':'MONITORAR';
+  document.getElementById('cards').innerHTML=
+   cartao('IFW — hoje',fmt(IFW,3),'Índice Fuzzy de déficit hídrico atual')+
+   cartao('IFW7 — projeção 7 dias',fmt(IFW7,3),'Previsão para os próximos 7 dias','#f59e0b')+
+   cartao('IFW15 — projeção 15 dias',fmt(IFW15,3),'Previsão para os próximos 15 dias','#2563eb')+
+   cartao('PYL — perda estimada',fmt(PYL,1)+'%','Probabilidade/perda potencial projetada','#dc2626')+
+   cartao('ARM — água no solo',fmt(armHoje,1)+' mm',fmt(100*armHoje/cad,0)+'% da capacidade (CAD '+cad+' mm)','#0891b2')+
+   cartao('ETM — demanda 16 dias',fmt(ETM,1)+' mm','Evapotranspiração da cultura','#7c3aed')+
+   cartao('ET0 — hoje',fmt(ef[0])+' mm/dia','Referência FAO-56','#ea580c')+
+   cartao('Plantio',classe,'Status agrometeorológico atual')+
+   cartao('Irrigação',irrigacao,'Recomendação pelo armazenamento','#0b2a5b');
+  const proxChuva=cf.findIndex(v=>v>=5);
+  const semaforo=classe.startsWith('PLANTAR HOJE')?'🟢':classe.startsWith('AGUARDAR')?'🔴':'🟡';
+  let melhorDia=0,melhorNota=-1;
+  cf.forEach((v,i)=>{const nota=cf.slice(i,i+7).reduce((a,b)=>a+b,0)-ef.slice(i,i+7).reduce((a,b)=>a+b,0)*.8;
+    if(nota>melhorNota){melhorNota=nota;melhorDia=i;}});
+  window._resumoTexto=`${semaforo} AgroFuzzy — ${local.name} (${cultura})\nPlantio: ${classe}\nIrrigação: ${irrigacao}\n`+
+   `Chuva 7 dias: ${fmt(chuva7,1)} mm | 15 dias: ${fmt(chuva15,1)} mm\nSolo hoje: ${fmt(100*armHoje/cad,0)}% | Risco de perda: ${fmt(PYL,1)}%`;
+  window._csv='data,chuva_mm,et0_mm_dia\n'+df.map((d,i)=>`${d},${cf[i].toFixed(1)},${ef[i].toFixed(2)}`).join('\n');
+  document.getElementById('textoProdutor').innerHTML=
+   `📍 <b>${local.name}</b> · cultura: <b>${cultura}</b><br>`+
+   `🌱 <b>Plantio:</b> ${classe}. &nbsp; 💧 <b>Irrigação:</b> ${irrigacao}.<br>`+
+   `🌧️ Chuva prevista: <b>${fmt(chuva7,1)} mm</b> nos próximos 7 dias e <b>${fmt(chuva15,1)} mm</b> em 15 dias. `+
+   (proxChuva>=0?`Próxima chuva boa (5 mm ou mais) em <b>${proxChuva+1} dia(s)</b>.`:'Sem chuva boa prevista nos próximos 16 dias.')+`<br>`+
+   `🌡️ A planta vai precisar de cerca de <b>${fmt(ETM,1)} mm</b> de água em 16 dias. `+
+   `Hoje o solo guarda <b>${fmt(100*armHoje/cad,0)}%</b> da água que consegue armazenar.<br>`+
+   `⚠️ Risco estimado de perda: <b>${fmt(PYL,1)}%</b> se a previsão se confirmar.<br>`+
+   `${semaforo} <b>Semáforo do plantio:</b> ${classe}. &nbsp; 📅 <b>Melhor janela nos próximos 16 dias:</b> a partir de <b>${df[melhorDia].split('-').reverse().join('/')}</b>, pela relação chuva × demanda.`;
+  document.getElementById('recomendacao').textContent=
+   `RECOMENDAÇÃO PARA ${local.name.toUpperCase()} — ${cultura.toUpperCase()}: ${classe} · ${irrigacao}`;
+  const cultura2=document.getElementById('cultura2').value;
+  const calc=cult=>{const [cad2,kc2,ky2]=CULTURAS[cult];
+   const armH=balanco(cp,ep,cad2,kc2).at(-1),armF=balanco(cf,ef,cad2,kc2,armH);
+   const f=arm=>clamp(1-arm/cad2,0,1);
+   return {cult,ifw:f(armH),ifw7:f(armF[6]),ifw15:f(armF[14]),
+    pyl:clamp(ky2*(.6*f(armF[6])+.4*f(armF[14])),0,1)*100,
+    arm:100*armH/cad2,classe:classePlantio(chuva7,chuva15,ef.slice(0,7).reduce((a,b)=>a+b,0)/7,cult)[0]};};
+  const A=calc(cultura),B=calc(cultura2);
+  const vencedor=A.pyl<B.pyl?A:B;
+  document.getElementById('comparacao').innerHTML=
+   '<table><tr><th>Indicador</th><th>'+A.cult+'</th><th>'+B.cult+'</th></tr>'+
+   `<tr><td>Plantio</td><td>${A.classe}</td><td>${B.classe}</td></tr>`+
+   `<tr><td>IFW hoje</td><td>${fmt(A.ifw,3)}</td><td>${fmt(B.ifw,3)}</td></tr>`+
+   `<tr><td>IFW7 (7 dias)</td><td>${fmt(A.ifw7,3)}</td><td>${fmt(B.ifw7,3)}</td></tr>`+
+   `<tr><td>IFW15 (15 dias)</td><td>${fmt(A.ifw15,3)}</td><td>${fmt(B.ifw15,3)}</td></tr>`+
+   `<tr><td>Água no solo hoje</td><td>${fmt(A.arm,0)}%</td><td>${fmt(B.arm,0)}%</td></tr>`+
+   `<tr><td>Risco de perda (PYL)</td><td>${fmt(A.pyl,1)}%</td><td>${fmt(B.pyl,1)}%</td></tr></table>`+
+   `<p style="font-size:17px">🏆 <b>Menor risco agora: ${vencedor.cult}</b>, com PYL de ${fmt(vencedor.pyl,1)}% neste município.</p>`;
+  const tmin=d.daily.temperature_2m_min.slice(14),tmax=d.daily.temperature_2m_max.slice(14),
+        vento=(d.daily.wind_speed_10m_max||[]).slice(14);
+  const listaAlertas=[];
+  cf.forEach((v,i)=>{const data=df[i].split('-').reverse().join('/');
+   if(v>=30)listaAlertas.push(`🌧️ <b>Chuva forte</b> em ${data}: ${fmt(v,1)} mm. Evite entrar com máquinas.`);
+   if(tmin[i]!=null&&tmin[i]<=3)listaAlertas.push(`🥶 <b>Risco de geada</b> em ${data}: mínima de ${fmt(tmin[i],1)} °C.`);
+   if(tmax[i]!=null&&tmax[i]>=38)listaAlertas.push(`🔥 <b>Calor extremo</b> em ${data}: máxima de ${fmt(tmax[i],1)} °C. Aumenta a demanda de água.`);
+   if(vento[i]!=null&&vento[i]>=50)listaAlertas.push(`💨 <b>Vento forte</b> em ${data}: até ${fmt(vento[i],0)} km/h. Cuidado com pulverização.`);});
+  document.getElementById('alertas').innerHTML=listaAlertas.length?listaAlertas.join('<br>'):
+   '✅ Sem alertas de chuva forte, geada, calor extremo ou vento forte nos próximos 16 dias.';
+  document.getElementById('calendario').innerHTML=df.map((data,i)=>{
+   const saldo=cf.slice(i,i+7).reduce((a,b)=>a+b,0)-ef.slice(i,i+7).reduce((a,b)=>a+b,0)*.8;
+   const cor=saldo>=-5?'#006837':saldo>=-20?'#f2c94c':'#d7191c';
+   const txt=cor==='#f2c94c'?'#17301f':'#fff';
+   return `<div style="background:${cor};color:${txt};border-radius:11px;padding:10px 8px;min-width:74px;text-align:center">`+
+    `<b>${data.slice(8,10)}/${data.slice(5,7)}</b><br>${fmt(cf[i],1)} mm</div>`;}).join('');
+  desenharGrafico(df,cf,ef);
+  document.getElementById('tabela').innerHTML='<table><tr><th>Data</th><th>Chuva prevista (mm)</th><th>ET0 (mm/dia)</th><th>Temperatura média (°C)</th></tr>'+
+   df.map((data,i)=>`<tr><td>${data.split('-').reverse().join('/')}</td><td>${fmt(cf[i],1)}</td><td>${fmt(ef[i])}</td><td>${temp[14+i]==null?'—':fmt(temp[14+i],1)}</td></tr>`).join('')+'</table>';
+  const inmet=await conferirINMET();
+  document.getElementById('fonte').textContent=
+   `Fonte principal: Open-Meteo, dados reais abertos, últimos 14 dias e previsão de 16 dias, sem token.${inmet} `+
+   'INMET entra como conferência opcional com o token do próprio usuário, que não fica salvo. '+
+   'Apoio à decisão: confira solo, cultivar e recomendação técnica local.';
+  status.textContent='Atualizando o mapa do Brasil…';
+  await desenharMapa(cultura);
+  status.textContent='Atualizado em '+new Date().toLocaleTimeString('pt-BR');
+  try{localStorage.setItem('agrofuzzy_usuario',JSON.stringify({
+   cidade:document.getElementById('cidade').value,cultura}));}catch(e){}
+ }catch(e){status.textContent='Erro: '+e.message;}
+}
+document.getElementById('atualizar').onclick=atualizar;
+document.getElementById('compartilhar').onclick=()=>{
+ const texto=window._resumoTexto||'AgroFuzzy — atualize o município primeiro.';
+ window.open('https://wa.me/?text='+encodeURIComponent(texto),'_blank');};
+document.getElementById('baixarCsv').onclick=()=>{
+ const blob=new Blob([window._csv||''],{type:'text/csv'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='agrofuzzy_previsao.csv';a.click();};
+document.getElementById('cultura').onchange=atualizar;
+document.getElementById('cultura2').onchange=atualizar;
+try{
+ const salvo=JSON.parse(localStorage.getItem('agrofuzzy_usuario')||'null');
+ if(salvo){document.getElementById('cidade').value=salvo.cidade||'Três Pontas MG';
+  document.getElementById('cultura').value=salvo.cultura||'Feijão';}
+}catch(e){}
+atualizar();
+</script>
+</body>
+</html>

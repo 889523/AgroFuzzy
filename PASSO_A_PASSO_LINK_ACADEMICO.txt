@@ -1,0 +1,19 @@
+LINK ACADEMICO GRATIS - GITHUB PAGES
+===================================
+Resultado: um endereco limpo, sem "muse", por exemplo:
+https://SEU-USUARIO.github.io/agrofuzzy/
+
+1. Crie uma conta gratuita em github.com (use seu e-mail institucional
+   se quiser reforcar o carater academico).
+2. Clique em New repository. Nome: agrofuzzy. Marque Public.
+3. Envie os arquivos index.html e README.md deste kit
+   (Add file > Upload files).
+4. No repositorio, va em Settings > Pages.
+5. Em Branch, escolha main e a pasta / (root). Clique em Save.
+6. Em 1-2 minutos o link aparece no topo da pagina Pages:
+   https://SEU-USUARIO.github.io/agrofuzzy/
+7. Esse e o link para divulgar em artigo, apresentacao e redes sociais.
+
+Alternativas ainda mais academicas:
+- Pagina institucional no site do INMET ou da universidade (pedir a TI).
+- Dominio proprio, ex.: agrofuzzy.com.br (pago, registro.br).
