@@ -28,7 +28,27 @@
  .cor{display:inline-block;width:15px;height:15px;border-radius:4px;vertical-align:-2px;margin-right:5px}
  .aviso{font-size:12.5px;color:#445;line-height:1.55}
 </style>
-</head>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,Arial;margin:0;background:#eef6ee;color:#14301a}
+header{background:linear-gradient(135deg,#14532d,#2e7d32);color:#fff;padding:22px}h1{margin:0;font-size:30px}
+.aviso{background:#fff3cd;border:2px dashed #e6a700;margin:14px;padding:10px;border-radius:10px;font-weight:700}
+main{max-width:1080px;margin:auto;padding:0 14px 34px}.card{background:#fff;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 4px 16px #14532d22}
+input,select,button{font-size:17px;padding:11px;border-radius:10px;border:1px solid #bbb;margin:3px}
+button{background:#2e7d32;color:#fff;border:0;font-weight:700;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.big{font-size:32px;font-weight:800}.verde{color:#2e7d32}.amarelo{color:#b8860b}.vermelho{color:#c62828}
+.semaforo{display:flex;gap:10px;align-items:center}.bola{width:54px;height:54px;border-radius:50%;background:#bbb;flex:none}
+.dia{display:inline-block;width:62px;margin:3px;padding:9px 0;text-align:center;border-radius:10px;color:#fff;font-weight:700;font-size:14px}
+.barra{height:18px;background:#e0e0e0;border-radius:9px;overflow:hidden}.barra i{display:block;height:100%;background:#43a047}
+details{background:#eef6ee;border-radius:9px;padding:10px;margin-top:10px}
+#relatorio{white-space:pre-wrap;background:#f7faf7;border:1px solid #c8e6c9;border-radius:10px;padding:14px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}
+</style><style>
+.barra{align-items:flex-end !important;min-height:92px}
+.barra label{display:flex !important;flex-direction:column !important;gap:6px}
+.barra input,.barra select{display:block !important;min-height:42px;background:#fff;color:#17301f}
+.barra button{min-height:42px}
+</style></head>
 <body>
 <header>
  <h1>🌱 AGROFUZZY</h1>
@@ -347,6 +367,199 @@ try{
   document.getElementById('cultura').value=salvo.cultura||'Feijão';}
 }catch(e){}
 atualizar();
+</script>
+
+<section style="background:#fff;border-radius:16px;padding:18px;margin:14px;box-shadow:0 4px 16px #14532d22"><h2>Decisão do produtor</h2><label>Data de plantio <input type="date" id="plantio"></label> <button onclick="atualizarV3()" style="background:#2e7d32;color:#fff;border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer">Atualizar decisão</button><p id="statusV3"></p></section><section class="card"><h2>2. Decisão de hoje</h2><div class="semaforo"><div class="bola" id="bola"></div>
+<div><div class="big" id="decisao">—</div><p id="decisaoTxt">Atualize para ver.</p></div></div></section>
+
+<div class="grid">
+<section class="card"><h2>🌱 Plantar?</h2><div class="big" id="plantar">—</div><p id="plantarTxt"></p></section>
+<section class="card"><h2>💦 Irrigar?</h2><div class="big" id="irrigar">—</div><p id="irrigarTxt"></p></section>
+<section class="card"><h2>🧪 Pulverizar?</h2><div class="big" id="pulverizar">—</div><p id="pulverizarTxt"></p></section>
+<section class="card"><h2>🚜 Entrar com máquina?</h2><div class="big" id="maquina">—</div><p id="maquinaTxt"></p></section>
+<section class="card"><h2>🌾 Colher?</h2><div class="big" id="colher">—</div><p id="colherTxt"></p></section>
+<section class="card"><h2>🐄 Gado confortável?</h2><div class="big" id="gado">—</div><p id="gadoTxt"></p></section>
+</div>
+
+<section class="card"><h2>3. Linha do tempo da cultura</h2>
+<p id="fase">—</p><div class="barra"><i id="progresso" style="width:20%"></i></div>
+<p id="graus"></p><details><summary>O que isso quer dizer?</summary><p>A barra mostra quanto do ciclo já passou. Graus-dia somam o calor útil que faz a planta crescer.</p></details></section>
+
+<div class="grid">
+<section class="card"><h2>🌧️ Chuva e água no solo</h2><p id="agua"></p><div class="barra"><i id="tanque" style="width:50%;background:#039be5"></i></div><p id="tanqueTxt"></p></section>
+<section class="card"><h2>🍄 Risco de doença</h2><div class="big" id="doenca">—</div><p id="doencaTxt"></p>
+<details><summary>Por quê?</summary><p>Umidade alta por muitas horas favorece fungos. É sinal para vistoriar a lavoura, não diagnóstico.</p></details></section>
+<section class="card"><h2>❄️ Geada e calor</h2><p id="extremos"></p></section>
+<section class="card"><h2>💰 Bolso do produtor</h2><p id="bolso"></p>
+<details><summary>Como calculamos?</summary><p>Estimativa simples: lâmina de irrigação sugerida convertida em volume por hectare. Ajuste com seu custo real de energia e água.</p></details></section>
+</div>
+
+<section class="card"><h2>4. Próximos 7 dias, dia a dia</h2><div id="dias"></div>
+<p>Verde: bom para manejo. Amarelo: atenção. Vermelho: evite entrar na área.</p></section>
+
+<section class="card"><h2>5. Quadro completo</h2><table id="quadro"></table></section>
+
+<section class="card"><h2>📄 Relatório do produtor</h2><div id="relatorio">Atualize para gerar.</div>
+<p><button onclick="copiar()">Copiar</button><button onclick="window.print()">Imprimir / PDF</button>
+<button onclick="whats()">Enviar no WhatsApp</button></p>
+<p>Informação agrometeorológica de apoio. Não é o ZARC oficial.</p></section>
+<script>
+document.getElementById('plantio').value=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
+const $=id=>document.getElementById(id);
+const tb={Milho:10,Soja:10,'Café':12,'Feijão':10,'Cana-de-açúcar':12};
+const ciclo={Milho:120,Soja:110,'Café':365,'Feijão':90,'Cana-de-açúcar':360};
+function set(id,txt,cor){let e=$(id);e.textContent=txt;e.className='big '+cor}
+async function atualizarV3(){
+ document.getElementById('statusV3').textContent='Buscando dados reais…';
+ let nome=cidade.value.replace(/\s+[A-Z]{2}$/,'');
+ try{
+  let g=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=pt&name='+encodeURIComponent(nome))).json();
+  let loc=(g.results||[]).find(r=>r.country_code==='BR')||g.results[0];if(!loc)throw Error('município não encontrado');
+  let u=`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration,wind_speed_10m_max&hourly=temperature_2m,relative_humidity_2m&past_days=30&forecast_days=7&timezone=auto`;
+  let d=await(await fetch(u)).json(),D=d.daily;
+  let dias=Math.max(0,Math.round((new Date()-new Date(plantio.value))/864e5)),cult=cultura.value;
+  let gdd=0;for(let i=0;i<Math.min(dias,30);i++){let j=29-i;gdd+=Math.max(0,(D.temperature_2m_max[j]+D.temperature_2m_min[j])/2-tb[cult])}
+  let chuva14=D.precipitation_sum.slice(16,30).reduce((a,b)=>a+(b||0),0);
+  let et14=D.et0_fao_evapotranspiration.slice(16,30).reduce((a,b)=>a+(b||0),0);
+  let chuva7=D.precipitation_sum.slice(30,37).reduce((a,b)=>a+(b||0),0);
+  let nivel=Math.max(5,Math.min(95,50+(chuva14-et14)*1.2));
+  let tmax=Math.max(...d.hourly.temperature_2m.slice(720,744));
+  let tmin=Math.min(...D.temperature_2m_min.slice(30,37));
+  let vento=D.wind_speed_10m_max[30]||0,chuvaHoje=D.precipitation_sum[30]||0;
+  let horasUmidas=d.hourly.relative_humidity_2m.slice(720,744).filter(x=>x>=85).length;
+  // decisões
+  let podePlantar=nivel>=35&&chuva7>=10;
+  set('plantar',podePlantar?'Sim':'Aguarde',podePlantar?'verde':'amarelo');
+  plantarTxt.textContent=podePlantar?'Solo com umidade e chuva prevista: janela favorável.':'Umidade ou chuva prevista insuficientes; risco de falha de emergência.';
+  let lamina=Math.max(0,(60-nivel)/4);
+  set('irrigar',lamina>2?'Sim':'Não precisa',lamina>2?'amarelo':'verde');
+  irrigarTxt.textContent=lamina>2?`Sugestão inicial: cerca de ${lamina.toFixed(0)} mm, conferindo o solo antes.`:'Tanque do solo em nível confortável.';
+  let podePulv=vento<15&&chuvaHoje<2;
+  set('pulverizar',podePulv?'Sim':'Evite',podePulv?'verde':'vermelho');
+  pulverizarTxt.textContent=`Vento máximo hoje ${vento.toFixed(0)} km/h e chuva ${chuvaHoje.toFixed(1)} mm. ${podePulv?'Janela boa, preferindo início da manhã.':'Risco de deriva ou lavagem do produto.'}`;
+  let podeMaq=chuvaHoje<5;
+  set('maquina',podeMaq?'Sim':'Evite',podeMaq?'verde':'vermelho');
+  maquinaTxt.textContent=podeMaq?'Solo tende a suportar tráfego sem compactar muito.':'Solo molhado: risco de compactação e atolamento.';
+  let pertoColheita=dias>=ciclo[cult]*0.85;
+  set('colher',pertoColheita?(chuva7<10?'Janela boa':'Atenção chuva'):'Ainda não',pertoColheita?'verde':'amarelo');
+  colherTxt.textContent=pertoColheita?`Ciclo avançado e ${chuva7.toFixed(0)} mm previstos em 7 dias.`:`Faltam cerca de ${Math.max(0,ciclo[cult]-dias)} dias do ciclo típico.`;
+  set('gado',tmax<30?'Confortável':tmax<34?'Atenção':'Estresse',tmax<30?'verde':tmax<34?'amarelo':'vermelho');
+  gadoTxt.textContent=`Máxima de hoje ${tmax.toFixed(0)} °C. Sombra e água fresca nos horários críticos.`;
+  let ok=[podePlantar,lamina<=2,podePulv,podeMaq].filter(Boolean).length;
+  bola.style.background=ok>=3?'#2e7d32':ok>=2?'#f9a825':'#c62828';
+  decisao.textContent=ok>=3?'Dia favorável ao manejo':ok>=2?'Dia de atenção':'Dia de cautela';
+  decisaoTxt.textContent=`${ok} de 4 decisões principais favoráveis hoje em ${loc.name}.`;
+  let pct=Math.min(100,dias/ciclo[cult]*100);progresso.style.width=pct+'%';
+  fase.textContent=`${cult}: ${dias} dias após o plantio, cerca de ${pct.toFixed(0)}% do ciclo típico. Fase estimada: ${pct<15?'inicial':pct<45?'vegetativa':pct<80?'florescimento/enchimento':'maturação'}.`;
+  graus.textContent=`Graus-dia acumulados nos últimos ${Math.min(dias,30)} dias: ${Math.round(gdd)}.`;
+  agua.textContent=`Chuva 14 dias: ${chuva14.toFixed(0)} mm · Demanda: ${et14.toFixed(0)} mm · Chuva prevista 7 dias: ${chuva7.toFixed(0)} mm.`;
+  tanque.style.width=nivel+'%';tanqueTxt.textContent=`Tanque do solo em ${Math.round(nivel)}%.`;
+  set('doenca',horasUmidas>=10?'Alto':horasUmidas>=6?'Médio':'Baixo',horasUmidas>=10?'vermelho':horasUmidas>=6?'amarelo':'verde');
+  doencaTxt.textContent=`${horasUmidas} horas com umidade ≥ 85% hoje. Vistorie folhas e baixeiro.`;
+  extremos.textContent=`Menor temperatura em 7 dias: ${tmin.toFixed(1)} °C (${tmin<=3?'risco de geada':tmin<=7?'atenção à geada':'sem risco de geada'}). Maior hoje: ${tmax.toFixed(0)} °C.`;
+  bolso.textContent=lamina>2?`Irrigar ${lamina.toFixed(0)} mm equivale a cerca de ${(lamina*10).toFixed(0)} mil litros por hectare. Compare com seu custo de energia antes de ligar o sistema.`:'Sem irrigação sugerida hoje: economia de água e energia.';
+  diasEl=D.precipitation_sum.slice(30,37).map((p,i)=>{let c=p>=10?'#c62828':p>=3?'#f9a825':'#2e7d32';
+   return `<span class="dia" style="background:${c}">Dia ${i+1}<br>${(p||0).toFixed(0)} mm<br>${D.temperature_2m_max[30+i].toFixed(0)}°C</span>`}).join('');
+  document.getElementById('dias').innerHTML=diasEl;
+  quadro.innerHTML=[['Município',loc.name+' ('+(loc.admin1||'Brasil')+')'],['Cultura / dias',cult+' / '+dias],
+   ['Graus-dia (30 d)',Math.round(gdd)],['Chuva 14 d / demanda',chuva14.toFixed(0)+' / '+et14.toFixed(0)+' mm'],
+   ['Tanque do solo',Math.round(nivel)+'%'],['Chuva prevista 7 d',chuva7.toFixed(0)+' mm'],
+   ['Vento máximo hoje',vento.toFixed(0)+' km/h'],['Horas úmidas hoje',horasUmidas],
+   ['Temperatura hoje (máx.)',tmax.toFixed(0)+' °C'],['Mínima em 7 dias',tmin.toFixed(1)+' °C']]
+   .map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');
+  relatorio.textContent=`RELATÓRIO AGROFUZZY
+
+${loc.name} (${loc.admin1||'Brasil'}) · ${cult} · ${dias} dias após o plantio
+
+DECISÃO DE HOJE: ${decisao.textContent}
+Plantar: ${plantar.textContent}. Irrigar: ${irrigar.textContent}. Pulverizar: ${pulverizar.textContent}. Máquina: ${maquina.textContent}. Colher: ${colher.textContent}.
+
+PLANTA E ÁGUA
+${fase.textContent} Tanque do solo em ${Math.round(nivel)}%. Chuva de ${chuva14.toFixed(0)} mm em 14 dias e ${chuva7.toFixed(0)} mm previstos para 7 dias.
+
+RISCOS
+Doença: ${doenca.textContent.toLowerCase()} (${horasUmidas} h úmidas). Geada: ${tmin<=3?'risco':tmin<=7?'atenção':'sem risco'}. Gado: ${gado.textContent.toLowerCase()}.
+
+Informação agrometeorológica de apoio. Não é o ZARC oficial. Fonte: dados abertos Open-Meteo.`;
+  document.getElementById('statusV3').textContent='Atualizado com dados reais de '+loc.name+'.';
+ }catch(e){document.getElementById('statusV3').textContent='Erro: '+e.message}
+}
+function copiar(){navigator.clipboard.writeText(relatorio.textContent);alert('Relatório copiado.')}
+function whats(){window.open('https://wa.me/?text='+encodeURIComponent(relatorio.textContent))}
+atualizarV3();
+</script><section style="background:#fff;border-radius:16px;padding:18px;margin:14px;box-shadow:0 4px 16px #14532d22">
+<h2>💰 Parte econômica: custo, perda e decisão</h2>
+<p>Preencha com os números da sua fazenda. O AgroFuzzy cruza com a chuva e a demanda de água do município escolhido acima.</p>
+<label>Área (ha) <input id="ecoArea" type="number" value="10" min="0" step="0.1"></label>
+<label>Produtividade esperada (sc/ha) <input id="ecoProd" type="number" value="60" min="0"></label>
+<label>Preço da saca (R$) <input id="ecoPreco" type="number" value="120" min="0"></label>
+<label>Custo da irrigação (R$/mm/ha) <input id="ecoCustoIrr" type="number" value="8" min="0" step="0.1"></label>
+<label>Custo de produção (R$/ha) <input id="ecoCustoProd" type="number" value="4500" min="0"></label>
+<p><button id="ecoCalcular" style="background:#2e7d32;color:#fff;border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer">Calcular parte econômica</button></p>
+<div id="ecoResultado" style="background:#f7faf7;border:1px solid #c8e6c9;border-radius:10px;padding:14px;white-space:pre-wrap">Clique em calcular após atualizar o município.</div>
+<p><button id="ecoCopiar">Copiar relatório econômico</button>
+<button id="ecoWhats">Enviar no WhatsApp</button>
+<button onclick="window.print()">Imprimir / PDF</button></p>
+<details><summary>O que isso quer dizer?</summary>
+<p>Perda potencial é o valor em risco se o déficit de água continuar, não é perda já ocorrida. Comparar o custo de irrigar com o valor em risco ajuda a decidir: irrigar costuma valer a pena quando custa bem menos que a perda evitada. Confira sempre com seu técnico e seus custos reais.</p></details>
+</section>
+<script>
+async function ecoCalcular(){
+ const R=document.getElementById('ecoResultado');R.textContent='Calculando com dados reais…';
+ const cidade=document.getElementById('cidade').value.replace(/\s+[A-Z]{2}$/,'');
+ const cultura=document.getElementById('cultura').value;
+ const area=+document.getElementById('ecoArea').value||0,prod=+document.getElementById('ecoProd').value||0;
+ const preco=+document.getElementById('ecoPreco').value||0,cIrr=+document.getElementById('ecoCustoIrr').value||0;
+ const cProd=+document.getElementById('ecoCustoProd').value||0;
+ const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ try{
+  let g=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=pt&name='+encodeURIComponent(cidade))).json();
+  let loc=(g.results||[]).find(r=>r.country_code==='BR')||g.results[0];
+  let d=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&daily=precipitation_sum,et0_fao_evapotranspiration&past_days=14&forecast_days=16&timezone=auto`)).json();
+  let chuva=d.daily.precipitation_sum.slice(0,14).reduce((a,b)=>a+(b||0),0);
+  let et=d.daily.et0_fao_evapotranspiration.slice(0,14).reduce((a,b)=>a+(b||0),0);
+  let chuvaPrev=d.daily.precipitation_sum.slice(14,30).reduce((a,b)=>a+(b||0),0);
+  let deficit=Math.max(0,et-chuva);
+  let perdaPct=Math.min(60,deficit*0.35); // estimativa didática, declarar
+  let receitaHa=prod*preco,receitaTotal=receitaHa*area;
+  let perdaHa=receitaHa*perdaPct/100,perdaTotal=perdaHa*area;
+  let lamina=Math.min(40,deficit*0.7);
+  let custoIrrHa=lamina*cIrr,custoIrrTotal=custoIrrHa*area;
+  let margemHa=receitaHa-cProd,margemTotal=margemHa*area;
+  let equilibrio=cProd/Math.max(preco,1);
+  let vale=custoIrrTotal<perdaTotal*0.7;
+  let txt=`RELATÓRIO ECONÔMICO AGROFUZZY
+
+${loc.name} · ${cultura} · ${area} ha
+
+ÁGUA (últimos 14 dias)
+Chuva: ${chuva.toFixed(0)} mm · Demanda: ${et.toFixed(0)} mm · Déficit: ${deficit.toFixed(0)} mm
+Chuva prevista (16 dias): ${chuvaPrev.toFixed(0)} mm
+
+RECEITA E MARGEM ESPERADAS
+Receita: ${brl(receitaHa)}/ha · Total: ${brl(receitaTotal)}
+Custo de produção: ${brl(cProd)}/ha · Margem: ${brl(margemHa)}/ha · Total: ${brl(margemTotal)}
+Ponto de equilíbrio: ${equilibrio.toFixed(1)} sc/ha para empatar o custo.
+
+PERDA POTENCIAL POR FALTA DE ÁGUA
+Estimativa didática: ${perdaPct.toFixed(1)}% da receita em risco
+Valor em risco: ${brl(perdaHa)}/ha · Total: ${brl(perdaTotal)}
+Não é perda já ocorrida; é o valor exposto se o déficit continuar.
+
+CUSTO PARA IRRIGAR
+Lâmina sugerida: ${lamina.toFixed(0)} mm (${(lamina*10).toFixed(0)} mil litros/ha)
+Custo: ${brl(custoIrrHa)}/ha · Total: ${brl(custoIrrTotal)}
+
+DECISÃO
+${deficit<10?'Déficit pequeno: monitorar, sem irrigar por enquanto.':vale?'Irrigar tende a valer a pena: custa menos que a perda potencial evitada. Confira o solo antes.':'Irrigar sai caro frente ao risco estimado: avalie irrigação parcial ou aguardar a chuva prevista.'}
+
+Estimativas de apoio à decisão, com preços e custos informados pelo produtor. Não é recomendação financeira nem ZARC oficial.`;
+  R.textContent=txt;window._ecoTexto=txt;
+ }catch(e){R.textContent='Erro: '+e.message}
+}
+document.getElementById('ecoCalcular').onclick=ecoCalcular;
+document.getElementById('ecoCopiar').onclick=()=>{navigator.clipboard.writeText(window._ecoTexto||'');alert('Relatório econômico copiado.');};
+document.getElementById('ecoWhats').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(window._ecoTexto||''));
 </script>
 </body>
 </html>
